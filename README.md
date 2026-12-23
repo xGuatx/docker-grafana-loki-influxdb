@@ -17,6 +17,9 @@ Integrated monitoring solution combining:
 ## Installation
 
 ```bash
+# Create the credentials file and edit the passwords
+cp .env.example .env
+
 # Start the stack
 docker-compose up -d
 ```
@@ -38,7 +41,7 @@ docker-compose up -d
 ### Access Points
 
 - **Grafana**: http://localhost:3000
-  - Default login: `admin / admin`
+  - Login: `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` from `.env`
 - **Loki**: http://localhost:3100
 - **InfluxDB**: http://localhost:8086
 
@@ -47,8 +50,8 @@ docker-compose up -d
 1. **Access Grafana**
 ```
 URL: http://localhost:3000
-User: admin
-Pass: admin (change on first login)
+User: GRAFANA_ADMIN_USER from .env
+Pass: GRAFANA_ADMIN_PASSWORD from .env
 ```
 
 2. **Add Loki Data Source**
@@ -61,20 +64,21 @@ Pass: admin (change on first login)
 - Settings -> Data Sources -> Add data source
 - Select "InfluxDB"
 - URL: `http://influxdb:8086`
-- Configure database, user, password
+- Database, user, password: `INFLUXDB_DB`, `INFLUXDB_ADMIN_USER`, `INFLUXDB_ADMIN_PASSWORD` from `.env`
 - Save & Test
 
 ## Configuration
 
 ### Environment Variables
 
-Create `.env` file:
+Create `.env` file (see `.env.example`):
 ```env
 # Grafana
-GF_SECURITY_ADMIN_PASSWORD=your_secure_password
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=your_secure_password
 
 # InfluxDB
-INFLUXDB_DB=metrics
+INFLUXDB_DB=telegraf
 INFLUXDB_ADMIN_USER=admin
 INFLUXDB_ADMIN_PASSWORD=your_secure_password
 ```
@@ -134,7 +138,6 @@ GROUP BY time(5m)
 ## Sending Data
 
 ### Send Logs to Loki
-Personal project - Private use
 
 Using Promtail:
 ```yaml
@@ -152,8 +155,8 @@ curl -X POST http://localhost:3100/loki/api/v1/push \
 ### Send Metrics to InfluxDB
 
 ```bash
-# Write point
-curl -X POST http://localhost:8086/write?db=metrics \
+# Write point (authentication is enabled)
+curl -X POST -u "admin:$INFLUXDB_ADMIN_PASSWORD" "http://localhost:8086/write?db=telegraf" \
   --data-binary 'temperature,location=room1 value=23.5'
 ```
 
@@ -186,8 +189,8 @@ docker-compose exec grafana ping influxdb
 ### InfluxDB Permission Denied
 
 ```bash
-# Fix volume permissions
-sudo chown -R 1000:1000 ./influxdb_data
+# Check the credentials (they are only read when the influxdb_data volume is first created)
+docker-compose exec influxdb influx -username admin -password your_secure_password -execute 'SHOW DATABASES'
 ```
 
 ### Loki Logs Not Appearing

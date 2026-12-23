@@ -30,7 +30,7 @@ services:
     restart: unless-stopped
 
   loki:
-    image: grafana/loki:2.9.1
+    image: grafana/loki:2.9.17
     container_name: loki
     ports:
       - "3100:3100"

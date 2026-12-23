@@ -3,8 +3,14 @@ auth_enabled: false
 server:
   http_listen_port: 3100
 
+common:
+  path_prefix: /loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
 limits_config:
-  retention_bytes: 1073741824
   retention_period: 7d
   max_entries_limit_per_query: 5000
 
@@ -20,10 +26,16 @@ schema_config:
 
 storage_config:
   boltdb_shipper:
-    active_index_directory: /tmp/loki/index
-    cache_location: /tmp/loki/cache
+    active_index_directory: /loki/index
+    cache_location: /loki/cache
     shared_store: filesystem
 
   filesystem:
-    directory: /tmp/loki/chunks
+    directory: /loki/chunks
+
+# Applies retention_period (without it, old logs are never deleted)
+compactor:
+  working_directory: /loki/compactor
+  shared_store: filesystem
+  retention_enabled: true
 
